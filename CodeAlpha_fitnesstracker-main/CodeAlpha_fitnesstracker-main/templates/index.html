@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitTrack - Fitness Tracker & Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        },
+                        darkbg: '#0f172a',
+                        darkcard: '#1e293b',
+                        darkborder: '#334155'
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                    <i class="fa-solid fa-heart-pulse text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-xl tracking-tight bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">FitTrack</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Daily Fitness & Wellness</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <div class="hidden sm:flex items-center text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    <i class="fa-regular fa-calendar-days mr-2 text-emerald-500"></i>
+                    <span id="headerCurrentDate">Today</span>
+                </div>
+
+                <button id="openTimerModalBtn" title="Live Stopwatch & HIIT Timer" class="px-3 py-1.5 rounded-xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-stopwatch animate-pulse"></i>
+                    <span class="hidden md:inline">Live Timer</span>
+                </button>
+
+                <a href="/api/export/csv" download title="Export Workouts to CSV" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-file-arrow-down text-sm"></i>
+                </a>
+
+                <button id="themeToggleBtn" title="Toggle Theme" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-moon dark:hidden"></i>
+                    <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+                </button>
+
+                <button id="openProfileModalBtn" title="Goals & Profile Settings" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-sliders"></i>
+                </button>
+
+                <button id="openLogModalBtn" class="px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-emerald-600/30 transition flex items-center space-x-2">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    <span>Log Workout</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
+            <div class="absolute -right-8 -top-8 w-48 h-48 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+            <div class="absolute -left-8 -bottom-8 w-40 h-40 bg-teal-400/20 rounded-full blur-lg pointer-events-none"></div>
+
+            <div class="relative z-10">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-fire text-amber-300"></i>
+                    <span><span id="userStreakDays">0</span> Day Streak</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Keep pushing, <span id="userNameGreeting">Champion</span>!</h2>
+                <p class="text-emerald-100 text-sm mt-1 max-w-xl">Every step, rep, and drop of water counts. Check your daily summary below and stay on target.</p>
+            </div>
+
+            <div class="relative z-10 flex flex-wrap gap-2 sm:gap-3">
+                <button id="quickAddStepsBtn" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-xs font-semibold border border-white/20 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-shoe-prints text-amber-300"></i>
+                    <span>+1,000 Steps</span>
+                </button>
+                <button id="quickAddWaterBtn" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-xs font-semibold border border-white/20 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-glass-water text-cyan-300"></i>
+                    <span>+250ml Water</span>
+                </button>
+                <button id="openCustomStepsBtn" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm text-xs font-semibold border border-white/20 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>Edit Steps</span>
+                </button>
+            </div>
+        </div>
+
+        <section>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-bullseye text-emerald-500"></i>
+                    <span>Today's Daily Goals</span>
+                </h3>
+                <span class="text-xs text-slate-500 dark:text-slate-400 font-medium" id="metricLastUpdated">Live Tracking</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="stat-card bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Daily Steps</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-500 flex items-center justify-center">
+                            <i class="fa-solid fa-shoe-prints"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-baseline justify-between">
+                        <div>
+                            <span id="stepsCount" class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">0</span>
+                            <span class="text-xs text-slate-400"> / <span id="stepsGoal">10,000</span></span>
+                        </div>
+                        <span id="stepsPercentBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
+                        <div id="stepsProgressBar" class="bg-gradient-to-r from-amber-400 to-orange-500 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <span><i class="fa-solid fa-route mr-1 text-slate-400"></i><span id="stepsDistance">0.0</span> km</span>
+                        <span>~<span id="stepsCalories">0</span> kcal burn</span>
+                    </div>
+                </div>
+
+                <div class="stat-card bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Calories Burned</span>
+                        <div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-500 flex items-center justify-center">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-baseline justify-between">
+                        <div>
+                            <span id="caloriesBurnedCount" class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">0</span>
+                            <span class="text-xs text-slate-400"> / <span id="caloriesGoal">600</span> kcal</span>
+                        </div>
+                        <span id="caloriesPercentBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
+                        <div id="caloriesProgressBar" class="bg-gradient-to-r from-rose-500 to-pink-500 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <span>Workouts: <span id="workoutCaloriesVal">0</span> kcal</span>
+                        <span>Steps: <span id="stepCaloriesVal">0</span> kcal</span>
+                    </div>
+                </div>
+
+                <div class="stat-card bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Workout</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-500 flex items-center justify-center">
+                            <i class="fa-solid fa-stopwatch"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-baseline justify-between">
+                        <div>
+                            <span id="activeMinutesCount" class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">0</span>
+                            <span class="text-xs text-slate-400"> / <span id="activeMinutesGoal">45</span> min</span>
+                        </div>
+                        <span id="activeMinutesPercentBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
+                        <div id="activeMinutesProgressBar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <span>Sessions: <strong id="workoutsTodayCount">0</strong></span>
+                        <button id="quickLogCardBtn" class="text-emerald-600 dark:text-emerald-400 hover:underline font-semibold">+ Log Session</button>
+                    </div>
+                </div>
+
+                <div class="stat-card bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Water Hydration</span>
+                        <div class="w-8 h-8 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 text-cyan-500 flex items-center justify-center">
+                            <i class="fa-solid fa-glass-water"></i>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-baseline justify-between">
+                        <div>
+                            <span id="waterIntakeCount" class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">0</span>
+                            <span class="text-xs text-slate-400"> / <span id="waterGoal">2500</span> ml</span>
+                        </div>
+                        <span id="waterPercentBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-950/50 text-cyan-600 dark:text-cyan-400">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2.5 rounded-full mt-3 overflow-hidden">
+                        <div id="waterProgressBar" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                        <span><span id="waterGlassesCount">0</span> glasses (~250ml)</span>
+                        <button id="cardAddWaterBtn" class="text-cyan-600 dark:text-cyan-400 hover:underline font-semibold">+250ml</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-chart-column text-emerald-500"></i>
+                            <span>Weekly Activity & Steps Trend</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Daily steps compared to your 10,000 steps goal</p>
+                    </div>
+                    <div class="flex items-center space-x-2 text-xs">
+                        <span class="inline-flex items-center"><span class="w-3 h-3 rounded bg-emerald-500 mr-1.5"></span> Steps</span>
+                        <span class="inline-flex items-center text-slate-400"><span class="w-3 h-0.5 bg-rose-400 mr-1.5"></span> Daily Goal</span>
+                    </div>
+                </div>
+                <div class="chart-container relative h-64 sm:h-72 w-full">
+                    <canvas id="weeklyStepsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2 mb-1">
+                        <i class="fa-solid fa-chart-pie text-teal-500"></i>
+                        <span>Workout Split (Minutes)</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Exercise distribution this week</p>
+                    <div class="chart-container relative h-52 w-full flex items-center justify-center">
+                        <canvas id="workoutTypesChart"></canvas>
+                    </div>
+                </div>
+                <div id="workoutLegend" class="grid grid-cols-2 gap-2 mt-4 text-xs text-slate-600 dark:text-slate-400">
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-fire-flame-curved text-rose-500"></i>
+                            <span>7-Day Calorie Burn Dynamics</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Combined passive step burn + active workout output</p>
+                    </div>
+                </div>
+                <div class="chart-container relative h-60 w-full">
+                    <canvas id="weeklyCaloriesChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                            <i class="fa-solid fa-weight-scale text-indigo-500"></i>
+                            <span>Body Composition & BMI</span>
+                        </h3>
+                        <button onclick="document.getElementById('openProfileModalBtn').click()" class="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">Edit</button>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/50 to-purple-50/50 dark:from-indigo-950/30 dark:to-purple-950/30 border border-indigo-100 dark:border-indigo-900/40 text-center mb-4">
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Body Mass Index (BMI)</div>
+                        <div class="flex items-baseline justify-center space-x-2 mt-1">
+                            <span id="bmiValueDisplay" class="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">22.9</span>
+                            <span id="bmiCategoryBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">Healthy Weight</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <div class="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-slate-500">Basal Metabolic Rate (BMR):</span>
+                            <span class="font-bold text-slate-800 dark:text-slate-200"><span id="bmrValueDisplay">1,674</span> kcal / day</span>
+                        </div>
+                        <div class="flex justify-between items-center py-1.5 border-b border-slate-100 dark:border-slate-800">
+                            <span class="text-slate-500">Ideal Weight Range:</span>
+                            <span class="font-bold text-slate-800 dark:text-slate-200"><span id="idealWeightMin">56.7</span> - <span id="idealWeightMax">76.3</span> kg</span>
+                        </div>
+                        <div class="flex justify-between items-center py-1.5">
+                            <span class="text-slate-500">Current Weight / Height:</span>
+                            <span class="font-bold text-slate-800 dark:text-slate-200"><span id="displayUserWeight">70.0</span> kg / <span id="displayUserHeight">175</span> cm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+                    <span>Healthy range: 18.5 - 24.9</span>
+                    <span class="text-emerald-500 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Optimal</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-trophy text-amber-500"></i>
+                        <span>Fitness Milestones & Badges</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Unlock awards by maintaining habits and crushing daily targets</p>
+                </div>
+                <div class="flex items-center space-x-2 text-xs font-semibold">
+                    <span class="text-slate-500">Unlocked:</span>
+                    <span id="badgesUnlockedCountBadge" class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 font-bold">0 / 6 Badges</span>
+                </div>
+            </div>
+
+            <div id="badgesGridContainer" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            </div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                        <i class="fa-solid fa-dumbbell text-emerald-500"></i>
+                        <span>Workout History & Log</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">View and manage all your logged exercise sessions</p>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <select id="workoutFilterType" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 outline-none focus:ring-2 focus:ring-emerald-500">
+                        <option value="ALL">All Activities</option>
+                        <option value="Running">Running</option>
+                        <option value="Cycling">Cycling</option>
+                        <option value="Strength">Strength / Gym</option>
+                        <option value="HIIT">HIIT</option>
+                        <option value="Yoga">Yoga</option>
+                        <option value="Swimming">Swimming</option>
+                        <option value="Walking">Walking</option>
+                    </select>
+
+                    <a href="/api/export/csv" download class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-download text-xs text-emerald-500"></i>
+                        <span>Export CSV</span>
+                    </a>
+
+                    <button id="openLogModalFromFeedBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>New Entry</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="workoutsListContainer" class="space-y-3">
+                <div class="text-center py-12 text-slate-400">
+                    <i class="fa-solid fa-spinner fa-spin text-2xl text-emerald-500 mb-2"></i>
+                    <p class="text-sm">Loading activity logs...</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-slate-200 dark:border-slate-800 mt-12 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-4">
+        <div class="flex items-center space-x-2">
+            <span class="font-bold text-emerald-600 dark:text-emerald-400">FitTrack</span>
+            <span>&bull; Flask & SQLite</span>
+        </div>
+        <div class="flex items-center space-x-4">
+            <a href="/api/export/json" download class="hover:text-emerald-500 transition">Download JSON Backup</a>
+            <button id="footerSeedDataBtn" class="hover:text-emerald-500 transition underline underline-offset-2">Seed Sample Data</button>
+            <button id="footerResetDataBtn" class="hover:text-rose-500 transition">Reset Records</button>
+        </div>
+    </footer>
+
+    <div id="timerModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 text-center">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center space-x-2">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Live Workout Timer</h3>
+                </div>
+                <button id="closeTimerModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold mb-6">
+                <button id="timerModeStopwatch" class="py-1.5 rounded-lg bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm transition">Stopwatch</button>
+                <button id="timerModeInterval" class="py-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white transition">HIIT Interval (40s/20s)</button>
+            </div>
+
+            <div id="intervalPhaseBadge" class="hidden mb-3">
+                <span id="intervalPhaseText" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400">Work Phase (Round 1)</span>
+            </div>
+
+            <div class="py-6 my-2 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                <div id="timerDisplay" class="font-mono text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">00:00</div>
+                <div class="text-xs text-slate-400 mt-2">Estimated burn: ~<span id="timerEstimatedCals" class="text-emerald-500 font-bold">0</span> kcal</div>
+            </div>
+
+            <div class="flex items-center justify-center space-x-3 mt-6">
+                <button id="timerStartPauseBtn" class="w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xl flex items-center justify-center shadow-lg shadow-emerald-500/30 transition">
+                    <i class="fa-solid fa-play ml-0.5"></i>
+                </button>
+                <button id="timerResetBtn" class="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <button id="timerLogWorkoutBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Log Time Directly into Workout</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="logWorkoutModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 transform transition-all">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center">
+                        <i class="fa-solid fa-dumbbell text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white" id="workoutModalTitle">Log Workout Activity</h3>
+                        <p class="text-xs text-slate-500">Record your sweat session</p>
+                    </div>
+                </div>
+                <button id="closeLogModalBtn" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="workoutForm" class="space-y-4">
+                <input type="hidden" id="editWorkoutId" value="">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Exercise Type</label>
+                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 mb-2" id="quickExercisePills">
+                        <button type="button" data-type="Running" data-cal-rate="10" class="exercise-pill px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 transition flex flex-col items-center">
+                            <i class="fa-solid fa-person-running mb-1 text-emerald-500"></i>
+                            <span>Running</span>
+                        </button>
+                        <button type="button" data-type="Cycling" data-cal-rate="8.5" class="exercise-pill px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 transition flex flex-col items-center">
+                            <i class="fa-solid fa-person-biking mb-1 text-teal-500"></i>
+                            <span>Cycling</span>
+                        </button>
+                        <button type="button" data-type="Strength" data-cal-rate="6.5" class="exercise-pill px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 transition flex flex-col items-center">
+                            <i class="fa-solid fa-dumbbell mb-1 text-indigo-500"></i>
+                            <span>Strength</span>
+                        </button>
+                        <button type="button" data-type="HIIT" data-cal-rate="11" class="exercise-pill px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 transition flex flex-col items-center">
+                            <i class="fa-solid fa-bolt mb-1 text-amber-500"></i>
+                            <span>HIIT</span>
+                        </button>
+                        <button type="button" data-type="Yoga" data-cal-rate="4.5" class="exercise-pill px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 transition flex flex-col items-center">
+                            <i class="fa-solid fa-spa mb-1 text-pink-500"></i>
+                            <span>Yoga</span>
+                        </button>
+                        <button type="button" data-type="Swimming" data-cal-rate="9" class="exercise-pill px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 transition flex flex-col items-center">
+                            <i class="fa-solid fa-person-swimming mb-1 text-cyan-500"></i>
+                            <span>Swimming</span>
+                        </button>
+                        <button type="button" data-type="Walking" data-cal-rate="4" class="exercise-pill px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 transition flex flex-col items-center">
+                            <i class="fa-solid fa-person-walking mb-1 text-orange-500"></i>
+                            <span>Walking</span>
+                        </button>
+                        <button type="button" data-type="Other" data-cal-rate="6" class="exercise-pill px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:border-emerald-500 transition flex flex-col items-center">
+                            <i class="fa-solid fa-ellipsis mb-1 text-slate-400"></i>
+                            <span>Other</span>
+                        </button>
+                    </div>
+                    <input type="text" id="workoutTypeInput" required placeholder="Or type activity name..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Duration (min)</label>
+                        <div class="relative">
+                            <input type="number" id="workoutDurationInput" required min="1" max="600" value="30" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-400">min</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Calories Burned</label>
+                        <div class="relative">
+                            <input type="number" id="workoutCaloriesInput" required min="0" max="5000" value="200" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-400">kcal</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Intensity</label>
+                        <select id="workoutIntensityInput" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Low">Low (Light pace)</option>
+                            <option value="Moderate" selected>Moderate (Standard)</option>
+                            <option value="High">High (Vigorous)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Distance (optional)</label>
+                        <div class="relative">
+                            <input type="number" step="0.1" id="workoutDistanceInput" min="0" placeholder="0.0" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-400">km</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Date</label>
+                        <input type="date" id="workoutDateInput" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Notes / Tags</label>
+                        <input type="text" id="workoutNotesInput" placeholder="e.g. Felt energetic, leg day" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div class="pt-3">
+                    <button type="submit" id="saveWorkoutBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/30 transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-check"></i>
+                        <span id="saveWorkoutBtnText">Save Workout</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="stepsModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                    <i class="fa-solid fa-shoe-prints text-amber-500"></i>
+                    <span>Log Daily Steps</span>
+                </h3>
+                <button id="closeStepsModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Set your total steps for today or add increments:</p>
+
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <button type="button" class="quick-step-add py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-slate-700 dark:text-slate-300 transition" data-step="1000">+1,000</button>
+                <button type="button" class="quick-step-add py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-slate-700 dark:text-slate-300 transition" data-step="2500">+2,500</button>
+                <button type="button" class="quick-step-add py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-xs font-semibold text-slate-700 dark:text-slate-300 transition" data-step="5000">+5,000</button>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Set Total Steps Count</label>
+                <input type="number" id="customStepsValueInput" min="0" max="100000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-lg font-bold text-center focus:ring-2 focus:ring-amber-500">
+            </div>
+
+            <button id="saveStepsBtn" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-md transition">Update Steps</button>
+        </div>
+    </div>
+
+    <div id="profileModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 flex items-center justify-center">
+                        <i class="fa-solid fa-sliders text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Fitness Goals & Profile</h3>
+                        <p class="text-xs text-slate-500">Customize your daily targets</p>
+                    </div>
+                </div>
+                <button id="closeProfileModalBtn" class="text-slate-400 hover:text-slate-600 dark:hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form id="profileForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Your Name</label>
+                    <input type="text" id="profileNameInput" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Daily Step Goal</label>
+                        <input type="number" id="profileStepGoalInput" step="500" min="1000" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Calorie Goal (kcal)</label>
+                        <input type="number" id="profileCalorieGoalInput" step="50" min="100" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Active Time Goal (min)</label>
+                        <input type="number" id="profileActiveGoalInput" step="5" min="10" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Water Goal (ml)</label>
+                        <input type="number" id="profileWaterGoalInput" step="250" min="500" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Current Weight (kg)</label>
+                        <input type="number" step="0.5" id="profileWeightInput" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Height (cm)</label>
+                        <input type="number" step="1" id="profileHeightInput" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div class="pt-2">
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md transition">Save Preferences</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastNotification" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 flex items-center space-x-3 px-4 py-3 rounded-2xl shadow-xl bg-slate-900 text-white text-sm font-semibold border border-slate-800">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/charts.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

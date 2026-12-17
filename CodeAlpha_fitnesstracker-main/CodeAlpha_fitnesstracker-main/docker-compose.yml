@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  fittrack:
+    build: .
+    container_name: fittrack_app
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./fitness.db:/app/fitness.db
+    environment:
+      - FLASK_ENV=production
+    restart: unless-stopped
